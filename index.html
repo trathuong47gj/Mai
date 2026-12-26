@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hộp thư tạm | TempMail OTP</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#121a33; --card2:#18224a; --line:#26315c;
+    --text:#e8ecff; --muted:#93a0cc; --accent:#6c8cff; --accent2:#22d3a6;
+    --danger:#ff5d73; --warn:#ffcf5c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:radial-gradient(1200px 600px at 50% -200px,#1f2b66 0%,var(--bg) 60%);color:var(--text);min-height:100vh}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+  .logo .mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:20px}
+  .badge{font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(108,140,255,.15);border:1px solid rgba(108,140,255,.4);color:#b9c7ff}
+  h1{font-size:clamp(24px,5vw,34px);margin:28px 0 8px;text-align:center}
+  .sub{color:var(--muted);text-align:center;margin:0 auto 22px;max-width:620px;line-height:1.5}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input{flex:1;min-width:200px;background:var(--card2);border:1px solid var(--line);color:var(--text);padding:13px 14px;border-radius:12px;font-size:15px;outline:none}
+  input:focus{border-color:var(--accent)}
+  button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;color:#fff;background:var(--accent);transition:.15s}
+  button:hover{filter:brightness(1.1)} button:active{transform:scale(.98)}
+  .btn-ghost{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+  .btn-green{background:var(--accent2);color:#05261d}
+  .err{display:none;margin-top:10px;color:var(--danger);font-size:14px}
+  .status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 10px;flex-wrap:wrap}
+  .live{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#555}
+  .dot.on{background:var(--accent2);box-shadow:0 0 0 0 rgba(34,211,166,.6);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(34,211,166,0)}100%{box-shadow:0 0 0 0 rgba(34,211,166,0)}}
+  .addr{font-weight:700;color:var(--text)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .tools button{padding:9px 12px;font-size:13px}
+  .empty{text-align:center;padding:40px 16px;color:var(--muted)}
+  .empty .ic{font-size:46px}
+  .empty b{color:var(--text)}
+  .expire{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:10px}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+  .item:hover{border-color:var(--accent)}
+  .item .from{font-weight:700;font-size:14px}
+  .item .subj{font-size:14px;margin-top:2px}
+  .item .intro{color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:520px}
+  .item .time{color:var(--muted);font-size:12px;white-space:nowrap}
+  .otp-chip{background:rgba(255,207,92,.15);color:var(--warn);font-weight:800;padding:2px 8px;border-radius:6px;font-size:12px;margin-left:6px}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(3,6,18,.75);display:none;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;z-index:10}
+  .modal.show{display:flex}
+  .mbox{width:100%;max-width:820px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .mhead h3{margin:0;font-size:18px}
+  .close{background:var(--danger)}
+  .otp{margin:14px 0;border:2px dashed var(--warn);background:rgba(255,207,92,.08);border-radius:14px;padding:16px;text-align:center;cursor:pointer}
+  .otp .lbl{font-size:12px;font-weight:800;color:var(--warn);letter-spacing:.5px}
+  .otp .code{font-size:clamp(30px,8vw,46px);font-weight:900;letter-spacing:8px;margin:8px 0;font-family:Consolas,monospace}
+  .meta{color:var(--muted);font-size:14px;line-height:1.7}
+  .meta b{color:var(--text)}
+  .tabs{display:flex;gap:8px;margin:12px 0}
+  .tabs button.active{background:var(--accent)} .tabs button{background:var(--card2);border:1px solid var(--line)}
+  iframe{width:100%;min-height:420px;border:0;border-radius:12px;background:#fff}
+  pre{white-space:pre-wrap;word-break:break-word;background:var(--card2);padding:14px;border-radius:12px;min-height:200px;margin:0;font-family:inherit}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--accent2);color:#05261d;font-weight:800;padding:10px 18px;border-radius:999px;transition:.25s;z-index:20}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><div class="mark">✉️</div>TempMail</div>
+    <div class="badge">⚡ TEMP MAIL v5 PRO</div>
+  </header>
+
+  <h1>Hộp thư tạm – Nhận mã OTP</h1>
+  <p class="sub">Nhập địa chỉ email để xem thư đến và nhận mã OTP theo thời gian thực • Tự động hết hạn an toàn sau 1 giờ.</p>
+
+  <div class="card">
+    <div class="row">
+      <input id="emailInput" type="email" placeholder="vd: abc123@domain.com" autocomplete="off">
+      <button id="openBtn">Mở hộp thư</button>
+      <button id="newBtn" class="btn-green">＋ Tạo email mới</button>
+    </div>
+    <div id="err" class="err">Email chưa được cấp hoặc không tồn tại.</div>
+  </div>
+
+  <div class="status">
+    <div class="live"><span id="dot" class="dot"></span>Đang nhận thư trực tiếp (Auto-Sync) <span id="curAddr" class="addr">-</span></div>
+    <div class="tools">
+      <button class="btn-ghost" id="clearBtn">🗑️ Xoá tất cả</button>
+      <button class="btn-ghost" id="copyLinkBtn">🔗 Sao chép link</button>
+      <button class="btn-ghost" id="refreshBtn">🔄 Làm mới (<span id="cd">3</span>s)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="empty" class="empty">
+      <div class="ic">📬</div>
+      <p><b>Nhập địa chỉ email được cấp để đọc thư</b></p>
+      <p>Dán địa chỉ email của bạn vào ô phía trên rồi bấm <b>"Mở hộp thư"</b>, hoặc bấm <b>"Tạo email mới"</b> để nhận một địa chỉ tạm.</p>
+    </div>
+    <div id="list" class="list"></div>
+    <div class="expire"><span id="expireAt">-</span><span>⏱️ Tự hết hạn sau 1 giờ</span></div>
+  </div>
+
+  <footer>© 2026 TempMail • Dịch vụ hộp thư tạm tự động, bảo mật • Chỉ dành cho tài khoản được cấp.</footer>
+</div>
+
+<!-- Xem thư -->
+<div id="modal" class="modal">
+  <div class="mbox">
+    <div class="mhead">
+      <h3 id="mSubject">-</h3>
+      <div class="row">
+        <button class="btn-ghost" id="delOneBtn">🗑️ Xoá thư này</button>
+        <button class="close" id="closeBtn">×</button>
+      </div>
+    </div>
+    <div id="otpBox" class="otp" title="Bấm để sao chép">
+      <div class="lbl">⚡ MÃ OTP XÁC MINH (BẤM VÀO ĐÂU CŨNG SAO CHÉP)</div>
+      <div id="otpCode" class="code">------</div>
+      <button class="btn-green" id="copyOtpBtn">Sao chép OTP</button>
+    </div>
+    <div class="meta">Từ: <b id="mFrom">-</b><br>Đến: <b id="mTo">-</b><br>Lúc: <b id="mTime">-</b></div>
+    <div class="tabs">
+      <button id="tabHtml" class="active">🎨 Xem HTML gốc</button>
+      <button id="tabText">📄 Xem văn bản thuần</button>
+    </div>
+    <iframe id="htmlView" sandbox=""></iframe>
+    <pre id="textView" style="display:none"></pre>
+  </div>
+</div>
+
+<div id="toast" class="toast">Đã sao chép!</div>
+
+<script>
+/* =====================================================
+   Backend: dùng API công khai mail.tm (miễn phí, có CORS).
+   Muốn dùng server mail riêng, chỉ cần sửa các hàm trong API.
+   ===================================================== */
+// Thử lần lượt: nếu mail.tm lỗi thì chuyển sang mail.gw (cùng kiểu API)
+const API_BASES = ["https://api.mail.tm", "https://api.mail.gw"];
+let API_BASE = API_BASES[0];
+const members = d => Array.isArray(d) ? d : (d && (d["hydra:member"] || d.member)) || [];
+const TTL_MS = 60 * 60 * 1000;      // 1 giờ
+const REFRESH_SEC = 3;
+
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem("tm_accounts")||"{}"); }catch(e){ return {}; } },
+  set(v){ try{ localStorage.setItem("tm_accounts", JSON.stringify(v)); }catch(e){} }
+};
+
+const API = {
+  async req(path, opt={}, token){
+    const h = {"Accept":"application/json"};
+    if(opt.body) h["Content-Type"] = "application/json";
+    if(token) h.Authorization = "Bearer " + token;
+    let r;
+    try{ r = await fetch(API_BASE + path, {...opt, headers:h}); }
+    catch(e){ throw new Error("NETWORK|" + API_BASE + "|" + (e.name||"") + ": " + (e.message||"")); }
+    if(!r.ok){
+      let msg = "HTTP " + r.status;
+      try{ const j = await r.json(); msg += " – " + (j.detail || j["hydra:description"] || j.message || ""); }catch(e){}
+      throw new Error(msg);
+    }
+    return r.status === 204 ? null : r.json();
+  },
+  async domain(){
+    const list = members(await this.req("/domains")).filter(d => d.isActive !== false);
+    if(!list.length) throw new Error("Không có domain khả dụng");
+    return list[Math.floor(Math.random()*list.length)].domain;
+  },
+  async create(){
+    let lastErr;
+    for(const base of API_BASES){
+      API_BASE = base;
+      for(let i=0;i<2;i++){
+        try{
+          const dom = await this.domain();
+          const user = "u" + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-3);
+          const address = `${user}@${dom}`, password = "Pw" + Math.random().toString(36).slice(2,12) + "9!";
+          await this.req("/accounts", {method:"POST", body:JSON.stringify({address,password})});
+          return {address,password,base};
+        }catch(e){ lastErr = e; await new Promise(r=>setTimeout(r,800)); }
+      }
+    }
+    throw lastErr;
+  },
+  async token(address,password){ return (await this.req("/token",{method:"POST",body:JSON.stringify({address,password})})).token; },
+  async list(t){ return members(await this.req("/messages",{},t)); },
+  async get(id,t){ return this.req("/messages/"+id,{},t); },
+  async del(id,t){ return this.req("/messages/"+id,{method:"DELETE"},t); }
+};
+
+/* phát hiện hosting chặn kết nối (Content-Security-Policy) */
+let cspBlocked = false;
+document.addEventListener("securitypolicyviolation", e => {
+  if(/connect/.test(e.violatedDirective||e.effectiveDirective||"")) cspBlocked = true;
+});
+
+/* ---------- state ---------- */
+let cur = null;          // {address, token, created}
+let msgs = [];
+let openId = null;
+let countdown = REFRESH_SEC;
+const $ = id => document.getElementById(id);
+
+function toast(t="Đã sao chép!"){ const el=$("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),1400); }
+async function copy(txt){ try{ await navigator.clipboard.writeText(txt); toast(); }catch(e){ prompt("Sao chép:", txt); } }
+function showErr(msg){ const e=$("err"); e.textContent=msg||"Email chưa được cấp hoặc không tồn tại."; e.style.display="block"; }
+function hideErr(){ $("err").style.display="none"; }
+
+function findOtp(str){
+  if(!str) return null;
+  const m = str.match(/(?:code|mã|otp|verification|xác minh|pin)[^\d]{0,30}(\d{4,8})/i) || str.match(/\b(\d{6})\b/) || str.match(/\b(\d{4,8})\b/);
+  return m ? m[1] : null;
+}
+function fmtTime(s){ return new Date(s).toLocaleString("vi-VN"); }
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------- open / create ---------- */
+async function openInbox(address){
+  hideErr();
+  address = (address||"").trim().toLowerCase();
+  const acc = store.get()[address];
+  if(!acc){ showErr(); return; }
+  if(Date.now() - acc.created > TTL_MS){ removeAcc(address); showErr("Email này đã hết hạn (quá 1 giờ)."); return; }
+  try{
+    if(acc.base) API_BASE = acc.base;
+    const token = await API.token(address, acc.password);
+    cur = {address, token, created: acc.created};
+    $("emailInput").value = address;
+    $("curAddr").textContent = address;
+    $("dot").classList.add("on");
+    $("expireAt").textContent = "Hết hạn lúc: " + new Date(acc.created + TTL_MS).toLocaleTimeString("vi-VN");
+    history.replaceState(null,"","?email="+encodeURIComponent(address));
+    await refresh();
+  }catch(e){ showErr("Không mở được hộp thư: " + e.message); }
+}
+function removeAcc(a){ const s=store.get(); delete s[a]; store.set(s); }
+
+async function createNew(){
+  hideErr();
+  $("newBtn").disabled = true; $("newBtn").textContent = "Đang tạo...";
+  try{
+    const {address,password,base} = await API.create();
+    const s = store.get(); s[address] = {password, base, created: Date.now()}; store.set(s);
+    await openInbox(address);
+    copy(address);
+  }catch(e){
+    if(cspBlocked)
+      showErr("Hosting đang chặn trang kết nối tới máy chủ thư (CSP). Hãy đưa file lên GitHub Pages hoặc Netlify thay vì trang hiện tại.");
+    else if(e.message.startsWith("NETWORK|"))
+      showErr("Không kết nối được máy chủ thư. Chi tiết: " + e.message.split("|").slice(1).join(" → "));
+    else
+      showErr("Tạo email thất bại (" + e.message + "). Đợi vài giây rồi thử lại.");
+  }
+  $("newBtn").disabled = false; $("newBtn").textContent = "＋ Tạo email mới";
+}
+
+/* ---------- list ---------- */
+async function refresh(){
+  if(!cur) return;
+  try{ msgs = await API.list(cur.token); }catch(e){ return; }
+  render();
+}
+function render(){
+  const list = $("list");
+  list.innerHTML = "";
+  $("empty").style.display = msgs.length ? "none" : "block";
+  if(cur && !msgs.length){
+    $("empty").innerHTML = `<div class="ic">📭</div><p><b>Chưa có thư nào</b></p><p>Đang chờ thư gửi tới <b>${esc(cur.address)}</b> — trang tự làm mới mỗi ${REFRESH_SEC} giây.</p>`;
+  }
+  msgs.forEach(m=>{
+    const otp = findOtp((m.subject||"")+" "+(m.intro||""));
+    const el = document.createElement("div");
+    el.className = "item";
+    el.innerHTML = `<div><div class="from">${esc(m.from?.name||m.from?.address)}${otp?`<span class="otp-chip">${otp}</span>`:""}</div>
+      <div class="subj">${esc(m.subject||"(Không tiêu đề)")}</div><div class="intro">${esc(m.intro)}</div></div>
+      <div class="time">${fmtTime(m.createdAt)}</div>`;
+    el.onclick = () => openMsg(m.id);
+    list.appendChild(el);
+  });
+}
+
+/* ---------- view message ---------- */
+async function openMsg(id){
+  openId = id;
+  const m = await API.get(id, cur.token);
+  const html = Array.isArray(m.html) ? m.html.join("") : (m.html||"");
+  const text = m.text || "";
+  $("mSubject").textContent = m.subject || "(Không tiêu đề)";
+  $("mFrom").textContent = `${m.from?.name||""} <${m.from?.address||"-"}>`;
+  $("mTo").textContent = (m.to||[]).map(t=>t.address).join(", ") || "-";
+  $("mTime").textContent = fmtTime(m.createdAt);
+  const otp = findOtp(m.subject+" "+text) || findOtp(html.replace(/<[^>]+>/g," "));
+  $("otpBox").style.display = otp ? "block" : "none";
+  $("otpCode").textContent = otp || "------";
+  $("htmlView").srcdoc = html || `<pre style="font-family:sans-serif">${esc(text)}</pre>`;
+  $("textView").textContent = text || html.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+  setTab("html");
+  $("modal").classList.add("show");
+}
+function setTab(t){
+  $("tabHtml").classList.toggle("active", t==="html");
+  $("tabText").classList.toggle("active", t==="text");
+  $("htmlView").style.display = t==="html" ? "block" : "none";
+  $("textView").style.display = t==="text" ? "block" : "none";
+}
+function closeModal(){ $("modal").classList.remove("show"); openId = null; }
+
+/* ---------- events ---------- */
+$("openBtn").onclick = () => openInbox($("emailInput").value);
+$("emailInput").onkeydown = e => { if(e.key==="Enter") openInbox(e.target.value); };
+$("newBtn").onclick = createNew;
+$("refreshBtn").onclick = () => { countdown = REFRESH_SEC; refresh(); };
+$("copyLinkBtn").onclick = () => copy(location.origin + location.pathname + (cur ? "?email="+encodeURIComponent(cur.address) : ""));
+$("clearBtn").onclick = async () => {
+  if(!cur || !msgs.length) return;
+  for(const m of msgs){ try{ await API.del(m.id, cur.token); }catch(e){} }
+  toast("Đã xoá tất cả"); refresh();
+};
+$("delOneBtn").onclick = async () => { if(!openId) return; try{ await API.del(openId, cur.token); }catch(e){} closeModal(); toast("Đã xoá thư"); refresh(); };
+$("closeBtn").onclick = closeModal;
+$("modal").onclick = e => { if(e.target.id==="modal") closeModal(); };
+$("otpBox").onclick = () => copy($("otpCode").textContent);
+$("copyOtpBtn").onclick = e => { e.stopPropagation(); copy($("otpCode").textContent); };
+$("tabHtml").onclick = () => setTab("html");
+$("tabText").onclick = () => setTab("text");
+
+/* tự làm mới mỗi 3 giây */
+setInterval(()=>{
+  if(!cur) return;
+  if(Date.now() - cur.created > TTL_MS){ removeAcc(cur.address); cur=null; msgs=[]; render(); $("dot").classList.remove("on"); showErr("Email đã hết hạn sau 1 giờ."); return; }
+  countdown--; if(countdown<=0){ countdown = REFRESH_SEC; refresh(); }
+  $("cd").textContent = countdown;
+},1000);
+
+/* mở sẵn từ link dạng ?email=abc@domain.com (hoặc #abc@domain.com) */
+const qEmail = new URLSearchParams(location.search).get("email")
+            || (location.hash.length>1 ? decodeURIComponent(location.hash.slice(1)) : "");
+if(qEmail){ $("emailInput").value = qEmail; openInbox(qEmail); }
+</script>
+</body>
+</html>
